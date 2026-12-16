@@ -468,7 +468,7 @@ static int cam_flash_component_bind(struct device *dev,
 	if (rc) {
 		CAM_ERR(CAM_FLASH, "cam_flash_get_dt_data failed with %d", rc);
 		kfree(fctrl);
-		return -EINVAL;
+		return rc;
 	}
 
 	if (of_find_property(pdev->dev.of_node, "cci-master", NULL)) {

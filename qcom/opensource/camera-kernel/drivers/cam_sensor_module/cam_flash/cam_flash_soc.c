@@ -34,22 +34,27 @@ static void cam_flash_pinctrl_init(struct cam_flash_ctrl *fctrl)
 
 
 /* Xiaomi: flash IC brightness driven by a PMIC LPG channel */
-static void cam_flash_pwm_init(struct cam_flash_ctrl *fctrl)
+static int cam_flash_pwm_init(struct cam_flash_ctrl *fctrl)
 {
 	struct pwm_device *pwm;
+	int rc;
 
 	if (!of_find_property(fctrl->of_node, "pwms", NULL))
-		return;
+		return 0;
 
 	pwm = devm_pwm_get(&fctrl->pdev->dev, NULL);
 	if (IS_ERR(pwm)) {
-		CAM_ERR(CAM_FLASH, "Failed to get flash pwm rc %ld",
-			PTR_ERR(pwm));
-		return;
+		rc = PTR_ERR(pwm);
+		if (rc == -EPROBE_DEFER)
+			CAM_DBG(CAM_FLASH, "Deferring flash pwm probe");
+		else
+			CAM_ERR(CAM_FLASH, "Failed to get flash pwm rc %d", rc);
+		return rc;
 	}
 
 	fctrl->pwm = pwm;
 	CAM_INFO(CAM_FLASH, "Using pwm flash control");
+	return 0;
 }
 
 void cam_flash_put_source_node_data(struct cam_flash_ctrl *fctrl)
@@ -349,7 +354,9 @@ int cam_flash_get_dt_data(struct cam_flash_ctrl *fctrl,
 	of_node = fctrl->of_node;
 
 	cam_flash_pinctrl_init(fctrl);
-	cam_flash_pwm_init(fctrl);
+	rc = cam_flash_pwm_init(fctrl);
+	if (rc)
+		goto free_soc_private;
 
 	rc = cam_soc_util_get_dt_properties(soc_info);
 	if (rc) {

@@ -2013,14 +2013,26 @@ int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 				(struct cam_flash_query_curr *)cmd_buf;
 #if __or(IS_REACHABLE(CONFIG_LEDS_QPNP_FLASH_V2), \
 			IS_REACHABLE(CONFIG_LEDS_QTI_FLASH))
-			rc = cam_flash_led_prepare(fctrl->switch_trigger,
-				QUERY_MAX_AVAIL_CURRENT, &query_curr_ma,
-				soc_private->is_wled_flash);
+			if (!fctrl->switch_trigger ||
+			    soc_private->flash_type == CAM_FLASH_TYPE_GPIO) {
+				query_curr_ma = 0;
+				rc = 0;
+			} else {
+				rc = cam_flash_led_prepare(fctrl->switch_trigger,
+					QUERY_MAX_AVAIL_CURRENT, &query_curr_ma,
+					soc_private->is_wled_flash);
+			}
 
 			CAM_DBG(CAM_FLASH, "query_curr_ma = %d",
 				query_curr_ma);
 #else
-			rc = -EOPNOTSUPP;
+			if (!fctrl->switch_trigger ||
+			    soc_private->flash_type == CAM_FLASH_TYPE_GPIO) {
+				query_curr_ma = 0;
+				rc = 0;
+			} else {
+				rc = -EOPNOTSUPP;
+			}
 #endif
 
 			if (rc) {
